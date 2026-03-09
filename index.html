@@ -90,6 +90,14 @@ body.orangeTurn{ background:#e6b566; }
   </select>
 
   <br><br>
+
+  <p>Hur vill du vända kort?</p>
+  <select id="flipMode">
+    <option value="hold">Håll fingret på kort</option>
+    <option value="button">Tryck på knapp</option>
+  </select>
+
+  <br><br>
   <button onclick="startGame()">▶ Spela</button>
 </div>
 
@@ -114,11 +122,15 @@ let currentTeam = "blue";
 let openCards = [];
 let holdTimer = null;
 let lastCount = 0;
+let flipMode = "hold";
 
-const MOVE_THRESHOLD = 25; // mer tolerant för skakiga händer
+const MOVE_THRESHOLD = 25;
 
 function startGame(){
+
   const count = parseInt(document.getElementById("imageCount").value);
+  flipMode = document.getElementById("flipMode").value;
+
   lastCount = count;
 
   board.innerHTML = "";
@@ -133,6 +145,7 @@ function startGame(){
   const cards = [];
 
   for(let i=1;i<=count;i++){
+
     cards.push({
       id: i,
       image: `img${i}_sv.jpg`,
@@ -144,6 +157,7 @@ function startGame(){
       image: `img${i}_ar.jpg`,
       audio: `img${i}_ar.mp3`
     });
+
   }
 
   shuffle(cards);
@@ -166,7 +180,9 @@ function goHome(){
 }
 
 function createCards(cards){
+
   cards.forEach(cardData=>{
+
     const card = document.createElement("div");
     card.className = "card";
     card.dataset.id = cardData.id;
@@ -180,17 +196,25 @@ function createCards(cards){
     card.style.left = Math.random()*(board.clientWidth-140)+"px";
     card.style.top  = Math.random()*(board.clientHeight-140)+"px";
 
-    makeHold(card);
+    if(flipMode==="hold"){
+      makeHold(card);
+    }else{
+      makeButton(card);
+    }
+
     makeDrag(card);
 
     board.appendChild(card);
   });
+
 }
 
 function makeHold(card){
+
   let startX,startY,moved=false;
 
   card.addEventListener("pointerdown",e=>{
+
     if(card.dataset.paired==="true") return;
 
     startX=e.clientX;
@@ -198,16 +222,22 @@ function makeHold(card){
     moved=false;
 
     holdTimer=setTimeout(()=>{
+
       if(!moved){
+
         card.classList.add("faceup");
 
         const audio = new Audio(card.dataset.audio);
         audio.play();
 
         openCards.push(card);
+
         if(openCards.length===2) checkPair();
+
       }
+
     },700);
+
   });
 
   card.addEventListener("pointermove",e=>{
@@ -220,31 +250,80 @@ function makeHold(card){
   card.addEventListener("pointerup",()=>clearTimeout(holdTimer));
 }
 
+function makeButton(card){
+
+  const btn=document.createElement("div");
+
+  btn.textContent="🔍";
+
+  btn.style.position="absolute";
+  btn.style.bottom="5px";
+  btn.style.right="5px";
+  btn.style.background="#fff";
+  btn.style.border="2px solid #333";
+  btn.style.borderRadius="8px";
+  btn.style.padding="4px 8px";
+  btn.style.fontSize="18px";
+  btn.style.cursor="pointer";
+
+  card.appendChild(btn);
+
+  btn.addEventListener("pointerdown",e=>{
+
+    e.stopPropagation();
+
+    if(card.dataset.paired==="true") return;
+
+    card.classList.add("faceup");
+
+    const audio = new Audio(card.dataset.audio);
+    audio.play();
+
+    openCards.push(card);
+
+    if(openCards.length===2) checkPair();
+
+  });
+
+}
+
 function checkPair(){
+
   const [a,b]=openCards;
 
   if(a.dataset.id === b.dataset.id){
+
     a.dataset.paired="true";
     b.dataset.paired="true";
+
     a.classList.add(currentTeam);
     b.classList.add(currentTeam);
+
   }else{
+
     setTimeout(()=>{
       a.classList.remove("faceup");
       b.classList.remove("faceup");
     },1500);
+
     switchTurn();
+
   }
+
   openCards=[];
 }
 
 function switchTurn(){
+
   currentTeam=currentTeam==="blue"?"orange":"blue";
+
   document.body.className=currentTeam+"Turn";
+
   turnText.textContent=currentTeam==="blue"?"Blå":"Orange";
 }
 
 function makeDrag(el){
+
   let ox,oy,activePointer=null;
 
   el.addEventListener("pointerdown",e=>{
